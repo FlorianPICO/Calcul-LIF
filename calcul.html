@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <title>Calcul LIF – SDIS 27 / SDIS 33 / Autre SDIS (GDO)</title>
+  <title>Calcul LIF – SDIS 27 / SDIS 33 / SDIS 95 / Autre SDIS (GDO) / PETROINEOS</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
   <style>
@@ -490,11 +490,12 @@ a.lif-btn {
             <select id="modeSdis">
               <option value="lock" selected>SDIS 27 (taux d'application verrouillés et taux de concentration fixé à 3%)</option>
               <option value="sdis33">SDIS 33 (taux d’application verrouillés et taux de concentration fixée à 3 %)</option>
+              <option value="sdis95">SDIS 95 (taux d’application verrouillés et taux de concentration fixé à 3 %)</option>
               <option value="custom">Autre SDIS (GDO)</option>
               <option value="petroineos">PETROINEOS</option>
             </select>
             <small class="lif-help">
-              Choisissez SDIS 27, SDIS 33 ou PETROINEOS pour appliquer leurs paramètres spécifiques. En mode « Autre SDIS (GDO) », les taux et la concentration sont personnalisables.
+              Choisissez SDIS 27, SDIS 33, SDIS 95 ou PETROINEOS pour appliquer leurs paramètres spécifiques. En mode « Autre SDIS (GDO) », les taux et la concentration sont personnalisables.
             </small>
           </div>
 
@@ -534,6 +535,26 @@ a.lif-btn {
       </tbody>
       <tbody>
         <tr><th rowspan="2" scope="rowgroup">Bac (réservoir)</th><td>Direct</td><td class="lif-rates-number">10</td><td class="lif-rates-number">20</td></tr>
+        <tr><td>Indirect</td><td class="lif-rates-number">5</td><td class="lif-rates-number">8</td></tr>
+      </tbody>
+    </table>
+  </section>
+</div>
+<div id="fixedParams95" style="display:none;">
+  <section class="lif-rates" aria-labelledby="ratesTitle95">
+    <div class="lif-rates-header">
+      <h3 id="ratesTitle95" class="lif-rates-title">Taux d’application</h3>
+      <span class="lif-rates-info">SDIS 95 · L/min/m² · Concentration 3 %</span>
+    </div>
+    <table class="lif-ref-table" aria-label="Taux réflexes SDIS 95 par scénario, attaque et produit">
+      <colgroup><col class="lif-rates-scenario"><col class="lif-rates-attack"><col class="lif-rates-value"><col class="lif-rates-value"></colgroup>
+      <thead><tr><th scope="col">Scénario</th><th scope="col">Attaque</th><th scope="col">Non miscible</th><th scope="col">Miscible</th></tr></thead>
+      <tbody>
+        <tr><th rowspan="2" scope="rowgroup">Nappe / rétention</th><td>Direct</td><td class="lif-rates-number">5</td><td class="lif-rates-number">8</td></tr>
+        <tr><td>Indirect</td><td class="lif-rates-number">5</td><td class="lif-rates-number">8</td></tr>
+      </tbody>
+      <tbody>
+        <tr><th rowspan="2" scope="rowgroup">Bac (réservoir)</th><td>Direct</td><td class="lif-rates-number">5</td><td class="lif-rates-number">8</td></tr>
         <tr><td>Indirect</td><td class="lif-rates-number">5</td><td class="lif-rates-number">8</td></tr>
       </tbody>
     </table>
@@ -1025,6 +1046,15 @@ champsNumeriques.forEach(champ => {
     return taux[type]?.[attaque]?.[produit] ?? NaN;
   }
 
+  // Même grille SDIS 95 pour nappe, bac et rétention, en attaque réflexe.
+  function tauxSdis95(attaque, produit) {
+    const taux = {
+      direct: { non_miscible: 5, miscible: 8 },
+      indirect: { non_miscible: 5, miscible: 8 }
+    };
+    return taux[attaque]?.[produit] ?? NaN;
+  }
+
   // Même grille PETROINEOS pour nappe, bac et rétention.
   function tauxPetroineos(attaque, produit) {
     const taux = {
@@ -1040,6 +1070,7 @@ champsNumeriques.forEach(champ => {
 
   function updateLockUI() {
     const custom = isCustomMode();
+    $("fixedParams95").style.display = $("modeSdis").value === "sdis95" ? "block" : "none";
     $("fixedParamsPetroineos").style.display = $("modeSdis").value === "petroineos" ? "block" : "none";
     $("fixedParams33").style.display = $("modeSdis").value === "sdis33" ? "block" : "none";
         $("fixedParams27").style.display =
@@ -1058,10 +1089,11 @@ champsNumeriques.forEach(champ => {
 
     if (!custom) {
       $("concentrationPct").value = 3;
+      const sdis95 = $("modeSdis").value === "sdis95";
       $("texIndNonMisc").value = 5;
-      $("texDirNonMisc").value = 10;
-      $("texIndMisc").value = 10;
-      $("texDirMisc").value = 20;
+      $("texDirNonMisc").value = sdis95 ? 5 : 10;
+      $("texIndMisc").value = sdis95 ? 8 : 10;
+      $("texDirMisc").value = sdis95 ? 8 : 20;
     }
 
     compute();
@@ -1096,7 +1128,7 @@ function compute() {
   const atk = $("attaque").value;
   const prod = $("produit").value;
   const ref = $("reflexe").value;
-  if (!["lock", "sdis33", "custom", "petroineos"].includes(mode) ||
+  if (!["lock", "sdis33", "sdis95", "custom", "petroineos"].includes(mode) ||
       !["nappe", "bac", "retention"].includes(type) || !["direct", "indirect"].includes(atk) ||
       !["miscible", "non_miscible"].includes(prod) || !["reflexe", "reflechi"].includes(ref)) {
     invaliderCalcul("Vérifiez les paramètres du scénario."); return;
@@ -1113,6 +1145,7 @@ function compute() {
   let Tex;
   if (ref === "reflechi") Tex = n($("texPoi").value);
   else if (mode === "sdis33") Tex = tauxSdis33(type === "retention" ? "nappe" : type, atk, prod);
+  else if (mode === "sdis95") Tex = tauxSdis95(atk, prod);
   else if (mode === "petroineos") Tex = tauxPetroineos(atk, prod);
   else {
     const [indNon, dirNon, indMisc, dirMisc] = taux;
@@ -1300,6 +1333,7 @@ btnCmp.addEventListener("click", (e) => {
   }
   const target = payload.mode === "petroineos" ? "cmp_petroineos.html"
     : payload.mode === "sdis33" ? "cmp_sdis33.html"
+    : payload.mode === "sdis95" ? "cmp_sdis95.html"
     : payload.mode === "custom" ? "cmp_autre_sdis.html" : "cmp.html";
   sauvegarderCalcul();
   window.location.href = target;
